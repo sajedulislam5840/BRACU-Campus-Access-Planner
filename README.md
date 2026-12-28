@@ -1,137 +1,154 @@
+<div align="center">
+
+**BRAC UNIVERSITY &nbsp; / &nbsp; CSE341 &nbsp; / &nbsp; MICROPROCESSORS**
+
 # BRACU Campus Access Planner
 
-**CSE341 · Microprocessors · BRAC University**  
-Intel 8086 assembly · Emu8086 · 16-bit DOS · [Source code](Campus_Access.asm)
+Find a step-free route, preview a lift closure and choose a reachable classroom.
 
-Can a student still reach a tenth-floor classroom if the lift closes between classes? This program lets students find step-free routes, facilities officers preview closures, and class coordinators choose reachable rooms. All six features run from a single assembly file.
+![Intel 8086](https://img.shields.io/badge/Intel-8086-155E75?style=flat-square) ![Assembly](https://img.shields.io/badge/Assembly-16--bit_DOS-0F766E?style=flat-square) ![Emu8086](https://img.shields.io/badge/Emulator-Emu8086-334155?style=flat-square) ![Breadth-first search](https://img.shields.io/badge/Algorithm-BFS-1D4ED8?style=flat-square)
 
-![A four-segment route from BRACU Gate 1 via 09A Entrance and the two lift nodes to Room 10A-04C](screenshots/f1-route-map.png)
+**[Quick start](#quick-start)** &nbsp; · &nbsp; **[Lift closure demo](#the-lift-closure-demo)** &nbsp; · &nbsp; **[Six features](#feature-gallery)** &nbsp; · &nbsp; **[Inside the code](#inside-the-code)** &nbsp; · &nbsp; **[Test cases](#test-cases)**
 
-**Reading the map** — The highlighted IDs follow **01 → 03 → 05 → 06 → 09**. The left column pairs each ID with a location. Five locations make four segments.
+[![Highlighted four-segment path from BRACU Gate 1 through 09A Entrance and both lift nodes to room 10A-04C](screenshots/f1-route-map.png)](screenshots/f1-route-map.png)
 
-| Symbol | Meaning |
+**01** Gate 1 &nbsp; → &nbsp; **03** 09A Entrance &nbsp; → &nbsp; **05** Level 9 Lift &nbsp; → &nbsp; **06** Level 10 Lift &nbsp; → &nbsp; **09** Room 10A-04C
+
+</div>
+
+| `*` Selected path | `x` Closed or previewed | `.` Open connection | `:` Stairs |
+| :---: | :---: | :---: | :---: |
+
+> [!NOTE]
+> This is a classroom simulation of BRAC University's Merul Badda campus. Room codes follow the [Summer 2026 class schedule, p. 32](https://www.bracu.ac.bd/sites/default/files/uploads/2026/06/08/Class%20Schedule%20Summer%202026.pdf#page=32). Routes, capacities, bookings and travel times are illustrative. Use official campus guidance for real trips.
+
+## Quick start
+
+1. Open [**Campus_Access.asm**](Campus_Access.asm) in **Emu8086**. The program runs from this single file.
+2. Select **Emulate → Run**. Set the step delay to **0 ms** for a faster demo.
+3. Click a role, then a task. You can also press the numbers shown on screen. Enter each numeric answer separately.
+
+| Home screen | Your first route |
+| :---: | :---: |
+| [![Role selection in the 80 by 25 text display](screenshots/home.png)](screenshots/home.png) | [![Gate 1 to 10A-04C in four segments](screenshots/f1-route.png)](screenshots/f1-route.png) |
+
+| Control | Action |
 | --- | --- |
-| `*` in cyan | Selected route |
-| `x` in red | Scheduled or proposed closure |
-| `.` | Step-free connection |
-| `:` | Stairs, excluded from route searches |
+| Click or number key | Select a role or task |
+| **Enter** | Submit a value or leave a result |
+| **M** | View the map when offered |
+| **0** or **Esc** | Change roles, or exit from the home screen |
 
-> **Scope:** The room codes come from BRAC University's [Summer 2026 class schedule, page 32](https://www.bracu.ac.bd/sites/default/files/uploads/2026/06/08/Class%20Schedule%20Summer%202026.pdf#page=32). The graph, gates, entrances, room capacities, bookings and travel times are simulated for a classroom demonstration. The diagram is schematic and should not be used for real campus navigation.
+## The lift closure demo
 
-[Run the program](#run-the-program) · [Feature walkthrough](#feature-walkthrough) · [How routing works](#how-routing-works) · [Test cases](#test-cases)
+**Can a student reach 10A-04C if the lift closes at 09:00?** Run these steps in order. Stay in the same session so the schedule carries across roles.
 
-## Run the program
+| Step | Role → task | Inputs in order | What changes |
+| :---: | --- | --- | --- |
+| 01 | Student → 1 | `1, 9, 3` | Gate 1 to 10A-04C takes four segments. |
+| 02 | Facilities Officer → 2 | `1, 6, 3` | A preview shows two rooms losing access. Nothing is saved yet. |
+| 03 | Facilities Officer → 1 | `6, 2, 4` | Link 6 closes for slots 2–4, from 09:00 to 12:00. |
+| 04 | Student → 1 | `1, 9, 3` | At 10:00 the destination is unreachable. |
+| 05 | Student → 1 | `1, 9, 5` | At 12:00 the original route is available again. |
 
-1. Download [Campus_Access.asm](Campus_Access.asm) or clone this repository.
-2. Open the file in **Emu8086**, select **Emulate**, then **Run**. For the demo, set the step delay to **0 ms**.
-3. Choose a role, then choose one of its two tasks. Click a menu row or press the corresponding number key.
-4. At each input prompt, type a number and press **Enter**. Use **M** when offered to see the map. Press **Enter** to return to the role menu.
-5. Use **0** or **Esc** to change roles. At the home screen, either exits the program.
+| Before · four segments | Preview · link 06 closed |
+| :---: | :---: |
+| [![Cyan path between floors](screenshots/f1-route-map.png)](screenshots/f1-route-map.png) | [![Red crosses mark the proposed closure between nodes 05 and 06](screenshots/f4-impact-map.png)](screenshots/f4-impact-map.png) |
 
-The program needs no external map files or database. Closures stay active while you switch roles. Restart the program to clear the schedule.
+> [!TIP]
+> Press **M** after the preview. The red crosses mark the lift between nodes **05** and **06**. The staircase still connects the floors, but the planner excludes it from every step-free search.
 
-![Home screen with Student, Facilities Officer and Class Coordinator roles](screenshots/home.png)
+## Feature gallery
 
-| Role | First choice | Second choice |
+The labels F1–F6 identify the project requirements. Each role has its own **1** and **2** menu choices. Click any screenshot to enlarge it.
+
+### Student
+
+#### F1 · Find a step-free route
+
+**Start 1 · Destination 9 · Slot 1** — The [route shown above](#bracu-campus-access-planner) uses two lift nodes to avoid the staircase. The search minimizes the number of segments. If no step-free path exists, the result says so.
+
+#### F2 · Find the nearest reachable entrance
+
+**Start 2 · Area 1 · Slot 1** — Gate 2 is one segment from **09H Entrance**. Area 1 compares the 09A and 09H entrances. Area 2 compares the two lift entrances.
+
+| Recommendation | Selected entrance |
+| :---: | :---: |
+| [![09H Entrance wins from Gate 2](screenshots/f2-entrance.png)](screenshots/f2-entrance.png) | [![Highlighted connection from Gate 2 to 09H](screenshots/f2-entrance-map.png)](screenshots/f2-entrance-map.png) |
+
+<details>
+<summary><strong>Explore a detour when the main ramp closes</strong></summary>
+
+Start a fresh run. In Facilities Officer → 1, enter `1, 2, 4`. Then use Student → 2 with `1, 1, 3`. The direct ramp from Gate 1 to 09A is closed. The planner selects **09H Entrance** via node 08 in two segments.
+
+[![Closed ramp in red and two-segment alternative in cyan](screenshots/detour-map.png)](screenshots/detour-map.png)
+
+[Read the route output](screenshots/detour.png)
+
+</details>
+
+### Facilities Officer
+
+#### F3 · Schedule a closure
+
+**Connection 6 · First slot 2 · Last slot 4** — Both boundary slots count. The program rejects unknown links and reversed ranges. Restarting the program clears the saved closures.
+
+| Schedule saved | Student search during the closure |
+| :---: | :---: |
+| [![Closure saved for slots 2 through 4](screenshots/f3-closure.png)](screenshots/f3-closure.png) | [![10A-04C is unreachable in slot 3](screenshots/unreachable.png)](screenshots/unreachable.png) |
+
+#### F4 · Preview classroom impact
+
+**Gate 1 · Connection 6 · Slot 3** — On a fresh schedule, closing the lift cuts off **10A-04C** and **10B-15C**. Previewing corridor 2 instead keeps all classrooms reachable, but the trip to 09H-33C grows from one to four segments.
+
+| Link 6 · lost access | Link 2 · longer routes |
+| :---: | :---: |
+| [![Two classrooms lose access](screenshots/f4-impact.png)](screenshots/f4-impact.png) | [![Two classrooms require longer routes](screenshots/f4-longer.png)](screenshots/f4-longer.png) |
+
+### Class Coordinator
+
+#### F5 · Recommend a replacement classroom
+
+**36 students · Slot 1 · Gate 1** — The planner checks availability, capacity and reachability. **09H-33C** ranks first with 19 spare seats and a one-segment trip. When routes tie, fewer spare seats win.
+
+| Ranked classrooms | Route to the first choice |
+| :---: | :---: |
+| [![Classrooms ranked by distance and spare seats](screenshots/f5-room.png)](screenshots/f5-room.png) | [![Gate 1 to room 09H-33C](screenshots/f5-room-map.png)](screenshots/f5-room-map.png) |
+
+#### F6 · Check time between classes
+
+**Room 7 → Room 9 · Slot 1 · 5 minutes available** — Three segments at three minutes each take nine minutes. A five-minute break is **four minutes short**.
+
+| Break calculation | Room-to-room route |
+| :---: | :---: |
+| [![Nine minutes required and four extra minutes needed](screenshots/f6-time.png)](screenshots/f6-time.png) | [![09A-02C to 10A-04C via both lifts](screenshots/f6-time-map.png)](screenshots/f6-time-map.png) |
+
+## Inside the code
+
+| 10 locations | 12 step-free links | 8 hourly slots | 100-byte matrix |
+| :---: | :---: | :---: | :---: |
+
+The planner stores the campus as a **10 × 10 adjacency matrix**. Each byte identifies a connection. A value of `0` means no link and `FFh` means stairs. Both directions share a link ID. A room can also serve as an intermediate node in this model.
+
+| Stage | Assembly procedure | What it does |
 | --- | --- | --- |
-| 1 · Student | F1 · Find a step-free route | F2 · Find the nearest entrance |
-| 2 · Facilities Officer | F3 · Schedule a closure | F4 · Preview a closure |
-| 3 · Class Coordinator | F5 · Find a replacement room | F6 · Check time between classes |
+| Filter | [`IsOpenConnection`](Campus_Access.asm#L605-L625) | Tests the selected slot bit against a link's closure mask and checks the preview link. |
+| Search | [`SearchRoutes`](Campus_Access.asm#L487-L560) | Uses a FIFO queue and neighbor lists to discover nodes in increasing segment count. |
+| Reconstruct | [`PrintRouteSummary`](Campus_Access.asm#L564-L598) | Follows parent indices from the target back to the source, then prints the path in forward order. |
+| Display | [`NativeDrawMap`](Campus_Access.asm#L1388-L1457) | Highlights the route and marks closures on the text-mode map. |
 
-**F1–F6 are feature labels.** Use the numbers shown in the menu. For example, to open F5 press **3**, then **1**.
+A full breadth-first search takes **O(V + E)** time and **O(V)** extra space. F1 stops when it discovers the target. F2 compares both candidates after the search and favors the first candidate on a tie.
 
-## Feature walkthrough
+<details>
+<summary><strong>Jump to the six feature procedures</strong></summary>
 
-### F1 · Find a step-free route
+| Role | Choice 1 | Choice 2 |
+| --- | --- | --- |
+| Student | [`FindRoute`](Campus_Access.asm#L416-L439) | [`FindEntrance`](Campus_Access.asm#L441-L483) |
+| Facilities Officer | [`ScheduleClosure`](Campus_Access.asm#L627-L667) | [`PreviewClosure`](Campus_Access.asm#L669-L742) |
+| Class Coordinator | [`RecommendRooms`](Campus_Access.asm#L777-L859) | [`CheckRoomChange`](Campus_Access.asm#L890-L943) |
 
-**Student → 1** · Start `1` · Destination `9` · Slot `1`
-
-From Gate 1, the route goes through 09A Entrance and the Level 9 and Level 10 lifts to Room 10A-04C. The planner skips the direct staircase from node 05 to 09. Press **M** to see the highlighted map at the top of this README.
-
-![F1 output showing the ordered route and four segments](screenshots/f1-route.png)
-
-### F2 · Find the nearest reachable entrance
-
-**Student → 2** · Start `2` · Access area `1` · Slot `1`
-
-From Gate 2, **09H Entrance** is one segment away. Area 1 compares the 09A and 09H entrances. Area 2 compares the Level 9 and Level 10 lift entrances.
-
-| Recommendation | Highlighted approach |
-| --- | --- |
-| ![F2 recommends 09H Entrance](screenshots/f2-entrance.png) | ![Gate 2 to 09H Entrance](screenshots/f2-entrance-map.png) |
-
-**Try a detour.** In a fresh run, use F3 to close connection `1` for slots `2` through `4`. Return to F2 and enter `1`, `1`, `3`. Gate 1's direct ramp to 09A is closed. The selected path now runs through the 09H-33C room node to 09H Entrance in two segments.
-
-![The direct ramp is red and the alternative path from Gate 1 through node 08 to 09H Entrance is cyan](screenshots/detour-map.png)
-
-[View the detour's text result](screenshots/detour.png)
-
-### F3 · Schedule a connection closure
-
-**Facilities Officer → 1** · Connection `6` · First slot `2` · Last slot `4`
-
-This closes the lift between levels 9 and 10 for **09:00–12:00**, including both boundary slots. The program rejects unknown connection IDs and reversed ranges.
-
-![The lift closure is saved for slots two through four](screenshots/f3-closure.png)
-
-Switch to Student and repeat F1 from `1` to `9`. In slot `3` the room is unreachable. In slot `5` the four-segment route is available again.
-
-[View the unreachable result](screenshots/unreachable.png)
-
-### F4 · Preview closure impact
-
-**Facilities Officer → 2** · Gate `1` · Connection `6` · Slot `3`
-
-Start with a fresh schedule or run this preview **before** saving F3. The preview compares the current graph with a temporary closure. Both **10A-04C** and **10B-15C** lose step-free access from Gate 1. The red crosses mark the proposed closure between nodes 05 and 06.
-
-![Preview map showing the closed lift between nodes 05 and 06 in red](screenshots/f4-impact-map.png)
-
-| Lift closure · link 6 | Corridor closure · link 2 |
-| --- | --- |
-| ![Rooms 10A-04C and 10B-15C lose access](screenshots/f4-impact.png) | ![Rooms remain reachable but two routes become longer](screenshots/f4-longer.png) |
-
-Repeat the preview with connection `2`. Room 09H-33C now takes **four segments instead of one**. The preview leaves the saved schedule unchanged.
-
-### F5 · Recommend a replacement classroom
-
-**Class Coordinator → 1** · Class size `36` · Slot `1` · Arrival gate `1`
-
-The planner filters out booked, undersized and unreachable rooms. It ranks the remaining rooms by segment count, then by fewer spare seats. **09H-33C** ranks first with 55 seats, 19 spare seats and a one-segment route. For the two four-segment rooms, 10A-04C ranks above 10B-15C because it leaves fewer empty seats.
-
-| Ranked rooms | Route to the first recommendation |
-| --- | --- |
-| ![Eligible room list for 36 students](screenshots/f5-room.png) | ![One segment from Gate 1 to 09H-33C](screenshots/f5-room-map.png) |
-
-### F6 · Check a back-to-back room change
-
-**Class Coordinator → 2** · Current room `7` · Next room `9` · Slot `1` · Break `5` minutes
-
-From 09A-02C to 10A-04C, the route covers **three segments**. At three demo minutes per segment, the trip takes nine minutes. A five-minute break is **four minutes short**.
-
-| Travel-time calculation | Room-to-room route |
-| --- | --- |
-| ![Nine minutes required, four extra minutes needed](screenshots/f6-time.png) | ![Highlighted route from room 07 through the lifts to room 09](screenshots/f6-time-map.png) |
-
-## How routing works
-
-The [assembly source](Campus_Access.asm) stores ten locations in a **10 × 10 adjacency matrix**. Each cell holds `0` for no connection, `FFh` for stairs, or a connection ID from `1` to `12`. A connection ID identifies a link and carries no distance weight. Both directions share the same ID.
-
-1. **Check availability.** Each connection has one byte of closure data. Each bit represents an hourly slot. `IsOpenConnection` tests the active bit and excludes stairs and any temporary preview closure.
-2. **Search in layers.** `SearchRoutes` uses breadth-first search with a fixed-size FIFO queue. A neighbor list avoids scanning empty matrix entries. Each newly discovered location gets a distance and a parent.
-3. **Choose a destination.** F1 stops when it discovers the requested target. F2 compares the two entrance distances after the search. Equal distances favor the first entrance in the pair.
-4. **Reconstruct the path.** `PrintRouteSummary` walks the parent chain backward and prints it in forward order. `NativeDrawMap` highlights those same connections.
-
-A full BFS takes **O(V + E)** time with the neighbor lists and **O(V)** auxiliary space. The adjacency matrix occupies 100 bytes. The model treats rooms as graph nodes, so a route can pass through a room node.
-
-### Source guide
-
-| Area | Procedures |
-| --- | --- |
-| Student | `FindRoute`, `FindEntrance` |
-| Facilities | `ScheduleClosure`, `PreviewClosure` |
-| Coordination | `RecommendRooms`, `CheckRoomChange` |
-| Shared routing | `SearchRoutes`, `IsOpenConnection`, `PrintRouteSummary` |
-| Input and display | `ReadRange`, `ReadUnsigned`, `ReadNativeMenu`, `NativeDrawMap` |
+</details>
 
 ## Test cases
 
@@ -149,4 +166,6 @@ Use a fresh schedule unless a closure is specified. Slots 1–8 are consecutive 
 
 ---
 
-**Screen captures** · The screenshots show the 80 × 25 text display from the Emu8086-compiled executable running in a local 8086 test emulator. They include the program's DOS output and BIOS map display. Fonts and spacing may differ in the Emu8086 desktop window.
+<sub>Screen captures show the 80 × 25 text display of the Emu8086-compiled executable running in a local 8086 test emulator. Fonts and spacing may differ in the desktop application.</sub>
+
+[Back to top ↑](#bracu-campus-access-planner)
